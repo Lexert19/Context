@@ -1,9 +1,9 @@
 package output
 
 import (
+	"mycontext/internal/tokenize"
 	"os"
 	"path/filepath"
-	"strings"
 	"unicode"
 
 	"google.golang.org/protobuf/proto"
@@ -29,7 +29,7 @@ func BuildWordIndexProto(filePaths []string, targetPath string) error {
 
 	for _, path := range filePaths {
 		content, _ := os.ReadFile(path)
-		tokens := tokenize(string(content))
+		tokens := tokenize.Tokenize(string(content))
 		if len(tokens) == 0 {
 			continue
 		}
@@ -72,25 +72,25 @@ func BuildWordIndexProto(filePaths []string, targetPath string) error {
 	return os.WriteFile(targetPath, data, 0644)
 }
 
-func tokenize(content string) []string {
-	var tokens []string
+// func tokenize(content string) []string {
+// 	var tokens []string
 
-	rawFields := strings.FieldsFunc(content, func(r rune) bool {
-		return !unicode.IsLetter(r) && !unicode.IsNumber(r)
-	})
+// 	rawFields := strings.FieldsFunc(content, func(r rune) bool {
+// 		return !unicode.IsLetter(r) && !unicode.IsNumber(r)
+// 	})
 
-	for _, field := range rawFields {
-		subWords := splitCamelCase(field)
-		for _, word := range subWords {
-			word = strings.ToLower(word)
-			if len(word) > 1 && !isNumber(word) {
-				tokens = append(tokens, word)
-			}
-		}
-	}
+// 	for _, field := range rawFields {
+// 		subWords := splitCamelCase(field)
+// 		for _, word := range subWords {
+// 			word = strings.ToLower(word)
+// 			if len(word) > 1 && !isNumber(word) {
+// 				tokens = append(tokens, word)
+// 			}
+// 		}
+// 	}
 
-	return tokens
-}
+// 	return tokens
+// }
 
 func splitCamelCase(s string) []string {
 	var words []string

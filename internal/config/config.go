@@ -22,6 +22,12 @@ type Config struct {
 	ReviewArg    string
 	AppendReview bool
 	Extensions   []string
+
+	Related         string
+	RelatedTop      int
+	RelatedMin      float64
+	RelatedNoTarget bool
+	RelatedIndex    string
 }
 
 func Parse() (*Config, error) {
@@ -57,6 +63,12 @@ func Parse() (*Config, error) {
 		cfg.ReviewArg = s
 		return nil
 	})
+
+	fs.StringVar(&cfg.Related, "related", "", "")
+	fs.IntVar(&cfg.RelatedTop, "related-top", 20, "")
+	fs.Float64Var(&cfg.RelatedMin, "related-min", 0.05, "")
+	fs.BoolVar(&cfg.RelatedNoTarget, "related-no-target", false, "")
+	fs.StringVar(&cfg.RelatedIndex, "related-index", "", "")
 
 	_ = fs.Parse(os.Args[1:])
 
@@ -95,6 +107,7 @@ MODES (select one):
   -r, --review             Git review mode: dump changed files + git diff against main/master
   -c, --changed            Git changed mode: dump content of changed files only (no diff)
   -F, --from-file [path]   Read file list from file (default: .idea/selectedFiles.txt)
+  --related <path>         Find files most related to <path> by tokens, name, path
 
 OPTIONS:
   -d, --dir <path>         Search directory (default: ".")
@@ -107,6 +120,12 @@ OPTIONS:
   --from-index "w1, w2, ..."  Output files that contain any of these indexed words
                               (uses .idea/word_index.json, sorted by relevance)
   --index-path <path>         Override index location (default .idea/word_index.json)
+  --related-top <n>        Number of related files to output (default 20)
+  --related-min <float>    Minimum score to keep a file (default 0.05, 0 = no cutoff)
+  --related-no-target      Do not prepend the target file itself to the output
+  --related-index <path>   Word index used for --related
+                             (default .idea/word_index.pb; falls back to scan
+                              if missing or missing requested extensions)
 
 EXAMPLES:
   context .go .sql
@@ -114,6 +133,7 @@ EXAMPLES:
   context -F
   context --index-words .go
   context --from-index "authentication, auth"
+  context --related src/views/dashboard/dashboardView.js .java .js .ftl .css .go .html
 `)
 	}
 }
