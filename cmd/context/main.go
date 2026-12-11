@@ -20,6 +20,52 @@ func main() {
 		os.Exit(1)
 	}
 
+	if cfg.BuildGraph {
+		var collectSrc source.Source
+		if cfg.FromGraph == "" {
+			collectSrc = source.Resolve(cfg)
+		} else {
+			collectSrc = source.NewDirSource(cfg.SearchDir, cfg.Extensions)
+		}
+
+		files, err := collectSrc.Collect()
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Fatal collecting files for graph: %v\n", err)
+			os.Exit(1)
+		}
+
+		g, err := source.BuildGraph(files)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Fatal building graph: %v\n", err)
+			os.Exit(1)
+		}
+
+		if err := g.Save(cfg.GraphPath); err != nil {
+			fmt.Fprintf(os.Stderr, "Fatal saving graph: %v\n", err)
+			os.Exit(1)
+		}
+
+		edgeCount := 0
+		for _, edges := range g.OutEdges {
+			edgeCount += len(edges)
+		}
+		fmt.Printf("Saved file graph (%d files, %d edges) to %s\n", len(g.Files), edgeCount, cfg.GraphPath)
+		if len(g.Files) == 0 {
+			fmt.Fprintf(os.Stderr, "Warning: no files matched for graph\n")
+		}
+
+		if cfg.FromGraph == "" {
+			return
+		}
+	}
+
+	src := source.Resolve(cfg)
+	files, err := src.Collect()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Fatal collecting files: %v\n", err)
+		os.Exit(1)
+	}
+
 	_ = os.MkdirAll(filepath.Dir(cfg.OutputFile), 0755)
 	outFile, err := os.Create(cfg.OutputFile)
 	if err != nil {
@@ -38,13 +84,6 @@ func main() {
 
 	if cfg.AppendReview {
 		_ = review.Append(buf, cfg.ReviewArg, ".idea/review")
-	}
-
-	src := source.Resolve(cfg)
-	files, err := src.Collect()
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Fatal collecting files: %v\n", err)
-		os.Exit(1)
 	}
 
 	if header := src.Header(); header != "" {

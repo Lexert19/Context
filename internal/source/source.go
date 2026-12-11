@@ -27,7 +27,7 @@ func Resolve(cfg *config.Config) Source {
 		condition bool
 		create    func() Source
 	}{
-		{cfg.Related != "",
+		{cfg.FromGraph != "",
 			func() Source { return NewRelatedSource(cfg) }},
 		{cfg.ReviewMode || cfg.ChangedMode,
 			func() Source { return NewGitSource(cfg.Extensions) }},
